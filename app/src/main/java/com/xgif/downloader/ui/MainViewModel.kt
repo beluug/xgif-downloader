@@ -4,6 +4,9 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.xgif.downloader.i18n.AppLanguage
+import com.xgif.downloader.i18n.LanguageStore
+import com.xgif.downloader.i18n.stringsFor
 import com.xgif.downloader.media.GifConverter
 import com.xgif.downloader.media.MediaSaver
 import com.xgif.downloader.model.DownloadMode
@@ -29,6 +32,7 @@ import java.io.FileOutputStream
 import java.util.UUID
 
 data class MainUiState(
+    val language: AppLanguage = AppLanguage.ZH,
     val urlInput: String = "",
     val scope: DownloadScope = DownloadScope.FOLLOW_LINK,
     val shareDefaultMode: DownloadMode = DownloadMode.SMART,
@@ -47,13 +51,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val resolver = XMediaResolver()
     private val historyStore = HistoryStore(application)
+    private val languageStore = LanguageStore(application)
 
     private val _uiState = MutableStateFlow(
-        MainUiState(history = historyStore.loadAll())
+        MainUiState(
+            language = languageStore.load(),
+            history = historyStore.loadAll()
+        )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private var activeJob: Job? = null
+
+    private fun currentStrings() = stringsFor(_uiState.value.language)
+
+    fun toggleLanguage() {
+        val next = _uiState.value.language.toggled()
+        languageStore.save(next)
+        _uiState.update { it.copy(language = next) }
+    }
 
     fun onUrlChange(value: String) {
         _uiState.update { it.copy(urlInput = value, errorMessage = null) }
@@ -85,10 +101,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelCurrentTask() {
         activeJob?.cancel()
         activeJob = null
+        val s = currentStrings()
         _uiState.update {
             it.copy(
                 isBusy = false,
-                statusMessage = "已取消当前任务",
+                statusMessage = s.statusCanceled,
                 progress = null
             )
         }
@@ -100,7 +117,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val input = (overrideInput ?: _uiState.value.urlInput).trim()
         if (input.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "请先粘贴 X / Twitter 帖子链接") }
+            _uiState.update { it.copy(errorMessage = currentStrings().errEmptyUrl) }
             return
         }
 
@@ -116,7 +133,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     isBusy = true,
                     errorMessage = null,
-                    statusMessage = "正在识别链接...",
+                    statusMessage = currentStrings().statusDetecting,
                     progress = null,
                     recentResults = emptyList()
                 )
@@ -124,9 +141,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             try {
                 val parsed = TweetLinkParser.parse(input, resolver.client)
-                    ?: throw IllegalArgumentException("无法识别有效的 X / Twitter 帖子链接，请检查是否包含 status/数字ID")
+                    ?: throw IllegalArgumentException(currentStrings().errInvalidUrl)
 
-                _uiState.update { it.copy(statusMessage = "正在解析帖子 #${parsed.tweetId} 的媒体信息...") }
+                _uiState.update { it.copy(statusMessage = currentStrings().statusResolving(parsed.tweetId)) }
                 val tweet = resolver.resolveTweet(parsed.tweetId)
                 _uiState.update { it.copy(lastTweet = tweet) }
 
@@ -140,6 +157,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val savedList = mutableListOf<SavedRecord>()
                 val totalCount = targets.size
+                val author = tweet.authorHandle.ifBlank { tweet.authorName }
 
                 targets.forEachIndexed { idx, media ->
                     val prefix = if (totalCount > 1) "[${idx + 1}/$totalCount] " else ""
@@ -149,7 +167,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     when (media.type) {
                         MediaType.PHOTO -> {
                             _uiState.update {
-                                it.copy(statusMessage = "${prefix}正在下载原图...", progress = 0f)
+                                it.copy(statusMessage = currentStrings().statusDownloadingPhoto(prefix), progress = 0f)
                             }
                             val ext = guessImageExt(media.url)
                             val mime = if (ext == "png") "image/png" else "image/jpeg"
@@ -165,7 +183,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             )
                             val rec = SavedRecord(
                                 id = UUID.randomUUID().toString(),
-                                title = "@${tweet.authorHandle.ifBlank { tweet.authorName }} · 原图",
+                                title = "@$author · ${currentStrings().tagPhoto}",
                                 fileName = saved.fileName,
                                 mimeType = saved.mimeType,
                                 contentUri = saved.uri.toString(),
@@ -189,9 +207,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _uiState.update {
                                 it.copy(
                                     statusMessage = if (shouldConvertGif) {
-                                        "${prefix}正在下载原始 MP4..."
+                                        currentStrings().statusDownloadingMp4ForGif(prefix)
                                     } else {
-                                        "${prefix}正在下载高清视频 MP4..."
+                                        currentStrings().statusDownloadingVideo(prefix)
                                     },
                                     progress = 0f
                                 )
@@ -203,16 +221,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
 
                             if (shouldSaveMp4) {
-                                _uiState.update { it.copy(statusMessage = "${prefix}正在保存视频到系统相册...") }
+                                _uiState.update { it.copy(statusMessage = currentStrings().statusSavingVideo(prefix)) }
                                 val savedMp4 = MediaSaver.saveVideo(
                                     context = appContext,
                                     sourceFile = tmpMp4,
                                     fileName = "$baseName.mp4"
                                 )
-                                val typeLabel = if (media.type == MediaType.GIF) "动图原视频 MP4" else "高清视频 MP4"
+                                val typeLabel = if (media.type == MediaType.GIF) {
+                                    currentStrings().tagGifSourceMp4
+                                } else {
+                                    currentStrings().tagVideoMp4
+                                }
                                 val rec = SavedRecord(
                                     id = UUID.randomUUID().toString(),
-                                    title = "@${tweet.authorHandle.ifBlank { tweet.authorName }} · $typeLabel",
+                                    title = "@$author · $typeLabel",
                                     fileName = savedMp4.fileName,
                                     mimeType = savedMp4.mimeType,
                                     contentUri = savedMp4.uri.toString(),
@@ -226,9 +248,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
 
                             if (shouldConvertGif) {
+                                val presetLabel = currentStrings().presetName(snapshot.qualityPreset)
                                 _uiState.update {
                                     it.copy(
-                                        statusMessage = "${prefix}正在用 FFmpeg 生成高画质 GIF（${snapshot.qualityPreset.label}）...",
+                                        statusMessage = currentStrings().statusEncodingGif(prefix, presetLabel),
                                         progress = 0.45f
                                     )
                                 }
@@ -241,7 +264,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                         _uiState.update { it.copy(progress = 0.45f + p * 0.55f) }
                                     }
                                 )
-                                _uiState.update { it.copy(statusMessage = "${prefix}正在保存 GIF 到系统相册...") }
+                                _uiState.update { it.copy(statusMessage = currentStrings().statusSavingGif(prefix)) }
                                 val savedGif = MediaSaver.saveImageOrGif(
                                     context = appContext,
                                     sourceFile = tmpGif,
@@ -250,7 +273,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 )
                                 val rec = SavedRecord(
                                     id = UUID.randomUUID().toString(),
-                                    title = "@${tweet.authorHandle.ifBlank { tweet.authorName }} · GIF (${snapshot.qualityPreset.label})",
+                                    title = "@$author · GIF ($presetLabel)",
                                     fileName = savedGif.fileName,
                                     mimeType = savedGif.mimeType,
                                     contentUri = savedGif.uri.toString(),
@@ -266,19 +289,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
+                val s = currentStrings()
                 val hasVideo = savedList.any { it.mimeType.startsWith("video/") }
                 val hasImage = savedList.any { it.mimeType.startsWith("image/") }
                 val folderHint = when {
-                    hasVideo && hasImage -> "Pictures/XGif 与 Movies/XGif"
-                    hasVideo -> "Movies/XGif（相册视频）"
-                    else -> "Pictures/XGif（相册图片）"
+                    hasVideo && hasImage -> s.folderBoth
+                    hasVideo -> s.folderVideo
+                    else -> s.folderImage
                 }
 
                 _uiState.update {
                     it.copy(
                         isBusy = false,
                         progress = 1f,
-                        statusMessage = "完成！已保存 ${savedList.size} 个文件到系统相册（$folderHint）"
+                        statusMessage = s.statusDone(savedList.size, folderHint)
                     )
                 }
             } catch (e: CancellationException) {
@@ -289,7 +313,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         isBusy = false,
                         progress = null,
                         statusMessage = "",
-                        errorMessage = e.message ?: "处理失败，请重试"
+                        errorMessage = e.message ?: currentStrings().errGeneric
                     )
                 }
             } finally {
@@ -311,7 +335,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     isBusy = true,
                     errorMessage = null,
-                    statusMessage = "正在读取本地视频...",
+                    statusMessage = currentStrings().statusLocalReading,
                     progress = null,
                     recentResults = emptyList()
                 )
@@ -324,12 +348,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         FileOutputStream(inputMp4).use { output ->
                             input.copyTo(output)
                         }
-                    } ?: throw IllegalStateException("无法读取所选视频文件")
+                    } ?: throw IllegalStateException(currentStrings().errLocalRead)
                 }
 
+                val presetLabel = currentStrings().presetName(snapshot.qualityPreset)
                 _uiState.update {
                     it.copy(
-                        statusMessage = "正在用 FFmpeg 转换为高画质 GIF（${snapshot.qualityPreset.label}）...",
+                        statusMessage = currentStrings().statusLocalEncoding(presetLabel),
                         progress = 0f
                     )
                 }
@@ -354,7 +379,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val rec = SavedRecord(
                     id = UUID.randomUUID().toString(),
-                    title = "本地 MP4 转 GIF (${snapshot.qualityPreset.label})",
+                    title = currentStrings().tagLocalGif(presetLabel),
                     fileName = saved.fileName,
                     mimeType = saved.mimeType,
                     contentUri = saved.uri.toString(),
@@ -368,7 +393,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         progress = 1f,
                         history = newHistory,
                         recentResults = listOf(rec),
-                        statusMessage = "转换完成！已保存到系统相册（Pictures/XGif）"
+                        statusMessage = currentStrings().statusLocalDone
                     )
                 }
             } catch (e: CancellationException) {
@@ -379,7 +404,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         isBusy = false,
                         progress = null,
                         statusMessage = "",
-                        errorMessage = e.message ?: "本地视频转换失败"
+                        errorMessage = e.message ?: currentStrings().errLocalFailed
                     )
                 }
             } finally {

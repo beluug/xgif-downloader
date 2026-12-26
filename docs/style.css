@@ -244,6 +244,31 @@ html, body {
   width: 100%;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-lang {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  padding: 8px 11px;
+  border-radius: 11px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-width: 44px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-lang:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .btn-ghost {
   background: var(--primary-soft);
   color: var(--primary);

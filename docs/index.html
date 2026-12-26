@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>X GIF &amp; 视频下载器 · 纯本地浏览器工具</title>
-  <meta name="description" content="粘贴 X / Twitter 公开帖子链接，在浏览器本地直接下载高清 MP4 原视频、原图或转换为高画质 GIF 动图。无需安装软件，纯静态开源工具。" />
+  <meta name="description" content="Download public X / Twitter GIFs, HD MP4 videos, and original images directly in your browser. Zero server relay, 100% local processing." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M18 18h8l8 11 8-11h8L38 33l13 15h-8l-9-11-9 11h-8l13-15z' fill='%2338bdf8'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -20,14 +20,17 @@
           </svg>
         </div>
         <div>
-          <h1>X GIF &amp; 视频下载器</h1>
-          <p class="subtitle">100% 浏览器本地处理 · 零服务器中转</p>
+          <h1 data-i18n="appTitle">X GIF &amp; 视频下载器</h1>
+          <p class="subtitle" data-i18n="appSubtitle">100% 浏览器本地处理 · 零服务器中转</p>
         </div>
       </div>
 
       <div class="topbar-actions">
         <button id="openLocalBtn" type="button" class="btn-ghost">
-          <span>本地 MP4 转 GIF</span>
+          <span data-i18n="localMp4Btn">本地 MP4 转 GIF</span>
+        </button>
+        <button id="langToggleBtn" type="button" class="btn-lang" aria-label="Switch Language">
+          EN
         </button>
       </div>
     </header>
@@ -35,8 +38,8 @@
     <main class="main">
       <section class="card hero-card">
         <div class="card-head">
-          <label for="urlInput" class="card-title">粘贴 X / Twitter 公开帖子链接</label>
-          <button id="pasteBtn" type="button" class="btn-link">粘贴剪贴板</button>
+          <label for="urlInput" class="card-title" data-i18n="inputLabel">粘贴 X / Twitter 公开帖子链接</label>
+          <button id="pasteBtn" type="button" class="btn-link" data-i18n="pasteBtn">粘贴剪贴板</button>
         </div>
 
         <div class="input-wrap">
@@ -57,7 +60,7 @@
               <rect x="3" y="5" width="18" height="14" rx="2" />
               <path d="M8 10h2v4H8zM13 10h3M13 12h2M13 14h3" />
             </svg>
-            <span>保存为 GIF</span>
+            <span data-i18n="btnSaveGif">保存为 GIF</span>
           </button>
 
           <button id="btnDownloadVideo" type="button" class="btn btn-secondary">
@@ -66,11 +69,11 @@
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            <span>直接下视频 MP4</span>
+            <span data-i18n="btnDownloadVideo">直接下视频 MP4</span>
           </button>
         </div>
 
-        <button id="btnCancel" type="button" class="btn btn-danger full-width" hidden>
+        <button id="btnCancel" type="button" class="btn btn-danger full-width" data-i18n="btnCancel" hidden>
           取消当前任务
         </button>
 
@@ -86,34 +89,34 @@
 
         <div id="errorBox" class="error-box" role="alert" hidden></div>
 
-        <p class="hint">
-          「直接下视频 MP4」秒存最高码率原视频，不转码；「保存为 GIF」在你的浏览器本地将视频转成循环 <code>.gif</code> 动图（原图帖子会自动保存原图）。
+        <p class="hint" data-i18n="heroHint">
+          「直接下视频 MP4」秒存最高码率原视频，不转码；「保存为 GIF」在你的浏览器本地将视频转成循环 .gif 动图（原图帖子会自动保存原图）。
         </p>
       </section>
 
       <section class="card settings-card">
         <div class="settings-grid">
           <div class="setting-item">
-            <span class="setting-label">下载范围</span>
+            <span class="setting-label" data-i18n="scopeLabel">下载范围</span>
             <div class="chips" id="scopeChips">
-              <button type="button" class="chip active" data-scope="follow">跟随链接</button>
-              <button type="button" class="chip" data-scope="all">全部媒体</button>
+              <button type="button" class="chip active" data-scope="follow" data-i18n="scopeFollow">跟随链接</button>
+              <button type="button" class="chip" data-scope="all" data-i18n="scopeAll">全部媒体</button>
             </div>
           </div>
 
           <div class="setting-item">
-            <span class="setting-label">GIF 画质档位</span>
+            <span class="setting-label" data-i18n="presetLabel">GIF 画质档位</span>
             <div class="chips" id="presetChips">
-              <button type="button" class="chip" data-preset="high">高画质 · 原宽 20fps</button>
-              <button type="button" class="chip active" data-preset="balanced">均衡推荐 · 480p 15fps</button>
-              <button type="button" class="chip" data-preset="compact">轻量表情 · 320p 12fps</button>
+              <button type="button" class="chip" data-preset="high" data-i18n="presetHigh">高画质 · 原宽 20fps</button>
+              <button type="button" class="chip active" data-preset="balanced" data-i18n="presetBalanced">均衡推荐 · 480p 15fps</button>
+              <button type="button" class="chip" data-preset="compact" data-i18n="presetCompact">轻量表情 · 320p 12fps</button>
             </div>
           </div>
 
           <div class="setting-row">
             <div>
-              <div class="setting-label">转 GIF 时同时保存原始 MP4</div>
-              <div class="setting-desc">开启后点击「保存为 GIF」会同时下载原视频与 GIF</div>
+              <div class="setting-label" data-i18n="keepMp4Title">转 GIF 时同时保存原始 MP4</div>
+              <div class="setting-desc" data-i18n="keepMp4Desc">开启后点击「保存为 GIF」会同时下载原视频与 GIF</div>
             </div>
             <label class="switch">
               <input type="checkbox" id="keepMp4Toggle" />
@@ -125,7 +128,7 @@
 
       <section id="resultsSection" class="results-section" hidden>
         <div class="section-head">
-          <h2>处理结果与预览</h2>
+          <h2 data-i18n="resultsTitle">处理结果与预览</h2>
           <span id="tweetMeta" class="tweet-meta"></span>
         </div>
         <div id="resultsList" class="results-list"></div>
@@ -133,11 +136,11 @@
     </main>
 
     <footer class="footer">
-      <p>
+      <p data-i18n="footerMain">
         本工具为开源非官方第三方工具，与 X Corp. 无任何关联；所有下载与 GIF 转码均在你的浏览器本地完成，不会上传任何文件。
       </p>
-      <p class="footer-sub">
-        仅限用于个人学习与保存公开内容，请尊重原作者版权并遵守平台服务条款 · GIF 编码基于 MIT 开源库 <code>gifenc</code>
+      <p class="footer-sub" data-i18n="footerSub">
+        仅限用于个人学习与保存公开内容，请尊重原作者版权并遵守平台服务条款 · GIF 编码基于 MIT 开源库 gifenc
       </p>
     </footer>
   </div>
@@ -146,15 +149,15 @@
   <dialog id="localDialog" class="dialog">
     <div class="dialog-inner">
       <div class="dialog-head">
-        <h3>本地 MP4 / 视频转 GIF</h3>
-        <button id="closeLocalBtn" type="button" class="icon-btn" aria-label="关闭">&times;</button>
+        <h3 data-i18n="localModalTitle">本地 MP4 / 视频转 GIF</h3>
+        <button id="closeLocalBtn" type="button" class="icon-btn" aria-label="Close">&times;</button>
       </div>
-      <p class="dialog-desc">选择或拖入手机/电脑里的视频文件，使用当前画质档位在浏览器本地离线转成 GIF（不会上传到任何服务器）。</p>
+      <p class="dialog-desc" data-i18n="localModalDesc">选择或拖入手机/电脑里的视频文件，使用当前画质档位在浏览器本地离线转成 GIF（不会上传到任何服务器）。</p>
       <label class="dropzone" id="dropzone">
         <input id="localFileInput" type="file" accept="video/*" hidden />
         <div class="dropzone-icon">🎬</div>
-        <div class="dropzone-text">点击选择视频文件，或拖拽到此处</div>
-        <div class="dropzone-sub">支持 MP4 / WebM / MOV（建议 30 秒内短视频）</div>
+        <div class="dropzone-text" data-i18n="dropzoneText">点击选择视频文件，或拖拽到此处</div>
+        <div class="dropzone-sub" data-i18n="dropzoneSub">支持 MP4 / WebM / MOV（建议 30 秒内短视频）</div>
       </label>
     </div>
   </dialog>

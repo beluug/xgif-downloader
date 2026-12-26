@@ -15,6 +15,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import com.xgif.downloader.i18n.stringsFor
 import com.xgif.downloader.model.DownloadMode
 import com.xgif.downloader.model.SavedRecord
 import com.xgif.downloader.ui.MainScreen
@@ -37,7 +38,11 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
-            Toast.makeText(this, "需要存储权限才能保存到相册", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                stringsFor(viewModel.uiState.value.language).toastNeedStorage,
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -62,6 +67,7 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsState()
                 MainScreen(
                     state = state,
+                    onToggleLanguage = viewModel::toggleLanguage,
                     onUrlChange = viewModel::onUrlChange,
                     onScopeChange = viewModel::onScopeChange,
                     onShareDefaultModeChange = viewModel::onShareDefaultModeChange,
@@ -96,6 +102,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareRecord(record: SavedRecord) {
+        val s = stringsFor(viewModel.uiState.value.language)
         try {
             val uri = Uri.parse(record.contentUri)
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -103,13 +110,14 @@ class MainActivity : ComponentActivity() {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(shareIntent, "分享 ${record.fileName}"))
+            startActivity(Intent.createChooser(shareIntent, s.shareChooserTitle(record.fileName)))
         } catch (e: Exception) {
-            Toast.makeText(this, "分享失败：文件可能已被删除", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, s.toastShareFailed, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun openRecord(record: SavedRecord) {
+        val s = stringsFor(viewModel.uiState.value.language)
         try {
             val uri = Uri.parse(record.contentUri)
             val viewIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -118,7 +126,7 @@ class MainActivity : ComponentActivity() {
             }
             startActivity(viewIntent)
         } catch (e: Exception) {
-            Toast.makeText(this, "无法打开该文件，请到系统相册 Pictures/XGif 查看", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, s.toastOpenFailed, Toast.LENGTH_SHORT).show()
         }
     }
 }

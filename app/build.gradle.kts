@@ -12,8 +12,8 @@ android {
         applicationId = "com.xgif.downloader"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         ndk {
             // Cover real Android phones (64-bit & 32-bit ARM) while keeping APK compact

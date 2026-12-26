@@ -1,12 +1,152 @@
 import { GIFEncoder, quantize, applyPalette } from "./vendor/gifenc.esm.js";
 
-const PRESETS = {
-  high: { label: "高画质", maxWidth: 0, fps: 20 },
-  balanced: { label: "均衡推荐", maxWidth: 480, fps: 15 },
-  compact: { label: "轻量表情", maxWidth: 320, fps: 12 },
+const I18N = {
+  zh: {
+    pageTitle: "X GIF & 视频下载器 · 纯本地浏览器工具",
+    appTitle: "X GIF & 视频下载器",
+    appSubtitle: "100% 浏览器本地处理 · 零服务器中转",
+    localMp4Btn: "本地 MP4 转 GIF",
+    langSwitchText: "EN",
+    langSwitchTitle: "Switch to English",
+    inputLabel: "粘贴 X / Twitter 公开帖子链接",
+    pasteBtn: "粘贴剪贴板",
+    clearTitle: "清空",
+    btnSaveGif: "保存为 GIF",
+    btnDownloadVideo: "直接下视频 MP4",
+    btnCancel: "取消当前任务",
+    heroHint:
+      "「直接下视频 MP4」秒存最高码率原视频，不转码；「保存为 GIF」在你的浏览器本地将视频转成循环 .gif 动图（原图帖子会自动保存原图）。",
+    scopeLabel: "下载范围",
+    scopeFollow: "跟随链接",
+    scopeAll: "全部媒体",
+    presetLabel: "GIF 画质档位",
+    presetHigh: "高画质 · 原宽 20fps",
+    presetBalanced: "均衡推荐 · 480p 15fps",
+    presetCompact: "轻量表情 · 320p 12fps",
+    presetHighShort: "高画质",
+    presetBalancedShort: "均衡推荐",
+    presetCompactShort: "轻量表情",
+    keepMp4Title: "转 GIF 时同时保存原始 MP4",
+    keepMp4Desc: "开启后点击「保存为 GIF」会同时下载原视频与 GIF",
+    resultsTitle: "处理结果与预览",
+    footerMain:
+      "本工具为开源非官方第三方工具，与 X Corp. 无任何关联；所有下载与 GIF 转码均在你的浏览器本地完成，不会上传任何文件。",
+    footerSub:
+      "仅限用于个人学习与保存公开内容，请尊重原作者版权并遵守平台服务条款 · GIF 编码基于 MIT 开源库 gifenc",
+    localModalTitle: "本地 MP4 / 视频转 GIF",
+    localModalDesc:
+      "选择或拖入手机/电脑里的视频文件，使用当前画质档位在浏览器本地离线转成 GIF（不会上传到任何服务器）。",
+    dropzoneText: "点击选择视频文件，或拖拽到此处",
+    dropzoneSub: "支持 MP4 / WebM / MOV（建议 30 秒内短视频）",
+    errEmptyUrl: "请先粘贴 X / Twitter 帖子链接",
+    errInvalidUrl: "无法识别有效的 X / Twitter 帖子链接，请确认链接中包含 status/数字ID",
+    errClipboard: "浏览器未授予剪贴板读取权限，请直接在输入框长按 / Ctrl+V 粘贴。",
+    errResolve: (detail) =>
+      `解析失败：未找到公开媒体或网络不可达。请确认帖子为公开状态，且当前网络可访问 X / 海外接口。\n(${detail})`,
+    errMediaDownload: (code) => `媒体下载失败 (HTTP ${code})`,
+    errDecodeVideo: "浏览器无法解码该视频文件",
+    errSeekVideo: "视频逐帧定位失败",
+    errGeneric: "处理失败，请重试",
+    errLocalFailed: "本地视频转码失败",
+    statusParsing: (id) => `正在解析帖子 #${id}...`,
+    statusDownloadingPhoto: (prefix) => `${prefix}正在下载原图...`,
+    statusDownloadingMp4: (prefix) => `${prefix}正在下载高清原始 MP4...`,
+    statusEncodingGif: (prefix, preset) => `${prefix}正在浏览器本地转码 GIF（${preset}）...`,
+    statusLocalEncoding: (preset) => `正在本地转码 GIF（${preset}）...`,
+    statusDone: "完成！文件已触发浏览器下载，也可以在下方预览或再次保存。",
+    statusLocalDone: "本地视频转换完成！已触发下载。",
+    statusCanceled: "已取消当前任务",
+    metaSource: (author, source) => `@${author} · 来源 ${source}`,
+    tagPhoto: "原图",
+    tagGifSourceMp4: "动图原视频 MP4",
+    tagVideoMp4: "高清视频 MP4",
+    tagLocalGif: (preset) => `本地视频转 GIF (${preset})`,
+    btnResaveGif: "保存 GIF",
+    btnResaveMp4: "保存 MP4",
+    btnResavePhoto: "保存原图",
+    btnConvertThisToGif: "顺手转为 GIF",
+  },
+  en: {
+    pageTitle: "X GIF & Video Downloader · 100% Local Browser Tool",
+    appTitle: "X GIF & Video Downloader",
+    appSubtitle: "100% In-Browser Processing · Zero Server Relay",
+    localMp4Btn: "MP4 to GIF",
+    langSwitchText: "中文",
+    langSwitchTitle: "切换到中文",
+    inputLabel: "Paste a public X / Twitter post link",
+    pasteBtn: "Paste",
+    clearTitle: "Clear",
+    btnSaveGif: "Save as GIF",
+    btnDownloadVideo: "Download Video MP4",
+    btnCancel: "Cancel Task",
+    heroHint:
+      '"Download Video MP4" saves the highest-bitrate original MP4 directly without transcoding; "Save as GIF" converts videos into looping .gif locally in your browser (photo posts save original images).',
+    scopeLabel: "Download Scope",
+    scopeFollow: "Follow Link",
+    scopeAll: "All Media",
+    presetLabel: "GIF Quality Preset",
+    presetHigh: "High · Orig 20fps",
+    presetBalanced: "Balanced · 480p 15fps",
+    presetCompact: "Compact · 320p 12fps",
+    presetHighShort: "High",
+    presetBalancedShort: "Balanced",
+    presetCompactShort: "Compact",
+    keepMp4Title: "Also keep original MP4 when saving GIF",
+    keepMp4Desc: 'Downloads both the raw MP4 and converted GIF when clicking "Save as GIF"',
+    resultsTitle: "Results & Preview",
+    footerMain:
+      "Unofficial open-source third-party tool, not affiliated with X Corp. All downloads and GIF conversions run locally in your browser with zero uploads.",
+    footerSub:
+      "For personal and lawful use with publicly accessible posts only. Respect creators' rights and platform terms · Powered by MIT-licensed gifenc",
+    localModalTitle: "Local MP4 / Video to GIF",
+    localModalDesc:
+      "Pick or drop a local video from your device to convert it into a GIF offline in your browser using the current quality preset.",
+    dropzoneText: "Click to choose a video file, or drag & drop here",
+    dropzoneSub: "Supports MP4 / WebM / MOV (clips under 30s recommended)",
+    errEmptyUrl: "Please paste an X / Twitter post link first",
+    errInvalidUrl: "Could not recognize a valid X / Twitter post URL (missing status/<id>)",
+    errClipboard: "Clipboard permission denied. Please paste manually with Ctrl+V or long-press.",
+    errResolve: (detail) =>
+      `Failed to resolve post: no public media found or network unreachable. Make sure the post is public and accessible.\n(${detail})`,
+    errMediaDownload: (code) => `Media download failed (HTTP ${code})`,
+    errDecodeVideo: "Browser could not decode this video file",
+    errSeekVideo: "Failed while seeking video frames",
+    errGeneric: "Processing failed. Please try again.",
+    errLocalFailed: "Local video conversion failed",
+    statusParsing: (id) => `Resolving post #${id}...`,
+    statusDownloadingPhoto: (prefix) => `${prefix}Downloading original image...`,
+    statusDownloadingMp4: (prefix) => `${prefix}Downloading HD MP4...`,
+    statusEncodingGif: (prefix, preset) => `${prefix}Encoding GIF locally (${preset})...`,
+    statusLocalEncoding: (preset) => `Encoding GIF locally (${preset})...`,
+    statusDone: "Done! Download started. You can preview or re-download below.",
+    statusLocalDone: "Local video converted! Download started.",
+    statusCanceled: "Task canceled",
+    metaSource: (author, source) => `@${author} · via ${source}`,
+    tagPhoto: "Original Image",
+    tagGifSourceMp4: "GIF Source MP4",
+    tagVideoMp4: "HD Video MP4",
+    tagLocalGif: (preset) => `Local Video to GIF (${preset})`,
+    btnResaveGif: "Save GIF",
+    btnResaveMp4: "Save MP4",
+    btnResavePhoto: "Save Image",
+    btnConvertThisToGif: "Convert to GIF",
+  },
 };
 
+const PRESETS = {
+  high: { nameKey: "presetHighShort", maxWidth: 0, fps: 20 },
+  balanced: { nameKey: "presetBalancedShort", maxWidth: 480, fps: 15 },
+  compact: { nameKey: "presetCompactShort", maxWidth: 320, fps: 12 },
+};
+
+function detectInitialLang() {
+  const saved = localStorage.getItem("xgif_lang");
+  if (saved === "zh" || saved === "en") return saved;
+  return (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
 const state = {
+  lang: detectInitialLang(),
   scope: "follow",
   preset: "balanced",
   busy: false,
@@ -14,10 +154,15 @@ const state = {
   objectUrls: [],
 };
 
+function t() {
+  return I18N[state.lang] || I18N.zh;
+}
+
 const el = {
   urlInput: document.getElementById("urlInput"),
   clearBtn: document.getElementById("clearBtn"),
   pasteBtn: document.getElementById("pasteBtn"),
+  langToggleBtn: document.getElementById("langToggleBtn"),
   btnDownloadGif: document.getElementById("btnDownloadGif"),
   btnDownloadVideo: document.getElementById("btnDownloadVideo"),
   actionRow: document.getElementById("actionRow"),
@@ -39,6 +184,22 @@ const el = {
   dropzone: document.getElementById("dropzone"),
   localFileInput: document.getElementById("localFileInput"),
 };
+
+function applyLanguage() {
+  const dict = t();
+  document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+  document.title = dict.pageTitle;
+  el.langToggleBtn.textContent = dict.langSwitchText;
+  el.langToggleBtn.title = dict.langSwitchTitle;
+  el.clearBtn.title = dict.clearTitle;
+
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.getAttribute("data-i18n");
+    if (key && typeof dict[key] === "string") {
+      node.textContent = dict[key];
+    }
+  });
+}
 
 // ---------------- Link Parsing ----------------
 const STATUS_REGEX =
@@ -79,9 +240,7 @@ async function resolveTweet(tweetId, signal) {
     errors.push(`VxTwitter: ${err.message}`);
   }
 
-  throw new Error(
-    `解析失败：未找到公开媒体或网络不可达。请确认帖子为公开状态，且当前网络可访问 X / 海外接口。\n(${errors.join(" | ")})`
-  );
+  throw new Error(t().errResolve(errors.join(" | ")));
 }
 
 function pickBestMp4(formats) {
@@ -116,9 +275,10 @@ async function fetchFromFxTwitter(tweetId, signal) {
   const mediaObj = tweet.media || tweet.quote?.media;
   if (!mediaObj) return null;
 
-  const rawItems = Array.isArray(mediaObj.all) && mediaObj.all.length
-    ? mediaObj.all
-    : [...(mediaObj.videos || []), ...(mediaObj.photos || [])];
+  const rawItems =
+    Array.isArray(mediaObj.all) && mediaObj.all.length
+      ? mediaObj.all
+      : [...(mediaObj.videos || []), ...(mediaObj.photos || [])];
 
   const media = [];
   for (const m of rawItems) {
@@ -133,10 +293,7 @@ async function fetchFromFxTwitter(tweetId, signal) {
         : null;
     if (!type) continue;
 
-    const url =
-      type === "photo"
-        ? m.url
-        : pickBestMp4(m.formats) || m.url;
+    const url = type === "photo" ? m.url : pickBestMp4(m.formats) || m.url;
     if (!url) continue;
 
     media.push({
@@ -209,7 +366,7 @@ async function fetchFromVxTwitter(tweetId, signal) {
 // ---------------- Streaming Fetch with Progress ----------------
 async function fetchBlobWithProgress(url, signal, onProgress) {
   const resp = await fetch(url, { signal, mode: "cors" });
-  if (!resp.ok) throw new Error(`媒体下载失败 (HTTP ${resp.status})`);
+  if (!resp.ok) throw new Error(t().errMediaDownload(resp.status));
 
   const total = Number(resp.headers.get("content-length") || 0);
   if (!resp.body || !resp.body.getReader) {
@@ -250,7 +407,7 @@ async function convertVideoBlobToGif(videoBlob, presetKey, signal, onProgress) {
   try {
     await new Promise((resolve, reject) => {
       video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error("浏览器无法解码该视频文件"));
+      video.onerror = () => reject(new Error(t().errDecodeVideo));
     });
 
     const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 3;
@@ -264,7 +421,6 @@ async function convertVideoBlobToGif(videoBlob, presetKey, signal, onProgress) {
       outH = Math.max(2, Math.round((srcH * outW) / srcW));
     }
 
-    // Safety guard for very long videos in browser memory (cap at 30s)
     const maxSec = Math.min(duration, 30);
     const fps = preset.fps;
     const frameInterval = 1 / fps;
@@ -282,7 +438,7 @@ async function convertVideoBlobToGif(videoBlob, presetKey, signal, onProgress) {
 
     for (let i = 0; i < totalFrames; i++) {
       if (signal?.aborted) {
-        throw new DOMException("已取消", "AbortError");
+        throw new DOMException("Aborted", "AbortError");
       }
 
       const targetTime = Math.min(maxSec - 0.001, i * frameInterval);
@@ -301,7 +457,6 @@ async function convertVideoBlobToGif(videoBlob, presetKey, signal, onProgress) {
 
       onProgress((i + 1) / totalFrames);
 
-      // Yield to keep progress bar & cancel button responsive
       if (i % 2 === 0) {
         await new Promise((r) => setTimeout(r, 0));
       }
@@ -329,7 +484,7 @@ function seekVideo(video, timeSec) {
     };
     const onError = () => {
       cleanup();
-      reject(new Error("视频逐帧定位失败"));
+      reject(new Error(t().errSeekVideo));
     };
     const cleanup = () => {
       video.removeEventListener("seeked", onSeeked);
@@ -396,6 +551,7 @@ function formatSize(bytes) {
 }
 
 function appendResultCard({ title, fileName, blob, mimeType, allowConvertToGif = false }) {
+  const dict = t();
   el.resultsSection.hidden = false;
   const objectUrl = URL.createObjectURL(blob);
   state.objectUrls.push(objectUrl);
@@ -436,7 +592,14 @@ function appendResultCard({ title, fileName, blob, mimeType, allowConvertToGif =
   const dlBtn = document.createElement("button");
   dlBtn.type = "button";
   dlBtn.className = "btn btn-primary";
-  dlBtn.textContent = mimeType === "image/gif" ? "保存 GIF" : mimeType.startsWith("video/") ? "保存 MP4" : "保存原图";
+  const dlKey =
+    mimeType === "image/gif"
+      ? "btnResaveGif"
+      : mimeType.startsWith("video/")
+      ? "btnResaveMp4"
+      : "btnResavePhoto";
+  dlBtn.setAttribute("data-i18n", dlKey);
+  dlBtn.textContent = dict[dlKey];
   dlBtn.addEventListener("click", () => triggerDownload(blob, fileName));
   actions.appendChild(dlBtn);
 
@@ -444,8 +607,11 @@ function appendResultCard({ title, fileName, blob, mimeType, allowConvertToGif =
     const convBtn = document.createElement("button");
     convBtn.type = "button";
     convBtn.className = "btn btn-secondary";
-    convBtn.textContent = "顺手转为 GIF";
-    convBtn.addEventListener("click", () => runLocalVideoConvert(blob, fileName.replace(/\.mp4$/i, "")));
+    convBtn.setAttribute("data-i18n", "btnConvertThisToGif");
+    convBtn.textContent = dict.btnConvertThisToGif;
+    convBtn.addEventListener("click", () =>
+      runLocalVideoConvert(blob, fileName.replace(/\.mp4$/i, ""))
+    );
     actions.appendChild(convBtn);
   }
 
@@ -456,15 +622,16 @@ function appendResultCard({ title, fileName, blob, mimeType, allowConvertToGif =
 
 // ---------------- Main Flows ----------------
 async function runTweetFlow(mode) {
+  const dict = t();
   const raw = el.urlInput.value.trim();
   if (!raw) {
-    showError("请先粘贴 X / Twitter 帖子链接");
+    showError(dict.errEmptyUrl);
     return;
   }
 
   const parsed = parseTweetLink(raw);
   if (!parsed) {
-    showError("无法识别有效的 X / Twitter 帖子链接，请确认链接中包含 status/数字ID");
+    showError(dict.errInvalidUrl);
     return;
   }
 
@@ -475,9 +642,10 @@ async function runTweetFlow(mode) {
   setBusy(true);
 
   try {
-    showProgress(`正在解析帖子 #${parsed.tweetId}...`, 0.05);
+    showProgress(t().statusParsing(parsed.tweetId), 0.05);
     const tweet = await resolveTweet(parsed.tweetId, controller.signal);
-    el.tweetMeta.textContent = `@${tweet.authorHandle || tweet.authorName} · 来源 ${tweet.source}`;
+    const authorLabel = tweet.authorHandle || tweet.authorName;
+    el.tweetMeta.textContent = t().metaSource(authorLabel, tweet.source);
 
     const targets =
       state.scope === "follow" && parsed.mediaIndex != null
@@ -485,7 +653,7 @@ async function runTweetFlow(mode) {
         : tweet.media;
 
     const keepMp4 = el.keepMp4Toggle.checked;
-    const presetInfo = PRESETS[state.preset] || PRESETS.balanced;
+    const presetMeta = PRESETS[state.preset] || PRESETS.balanced;
 
     for (let i = 0; i < targets.length; i++) {
       const m = targets[i];
@@ -494,15 +662,15 @@ async function runTweetFlow(mode) {
       const baseName = `xgif_${tweet.tweetId}_${m.index}_${stamp}`;
 
       if (m.type === "photo") {
-        showProgress(`${prefix}正在下载原图...`, 0.2);
+        showProgress(t().statusDownloadingPhoto(prefix), 0.2);
         const blob = await fetchBlobWithProgress(m.url, controller.signal, (p) =>
-          showProgress(`${prefix}正在下载原图...`, p)
+          showProgress(t().statusDownloadingPhoto(prefix), p)
         );
         const ext = blob.type.includes("png") ? "png" : "jpg";
         const fileName = `${baseName}.${ext}`;
         triggerDownload(blob, fileName);
         appendResultCard({
-          title: `@${tweet.authorHandle || tweet.authorName} · 原图`,
+          title: `@${authorLabel} · ${t().tagPhoto}`,
           fileName,
           blob,
           mimeType: blob.type || "image/jpeg",
@@ -514,16 +682,16 @@ async function runTweetFlow(mode) {
       const shouldSaveMp4 = !shouldConvertGif || keepMp4;
       const dlWeight = shouldConvertGif ? 0.35 : 0.98;
 
-      showProgress(`${prefix}正在下载高清原始 MP4...`, 0.08);
+      showProgress(t().statusDownloadingMp4(prefix), 0.08);
       const mp4Blob = await fetchBlobWithProgress(m.url, controller.signal, (p) =>
-        showProgress(`${prefix}正在下载高清原始 MP4...`, p * dlWeight)
+        showProgress(t().statusDownloadingMp4(prefix), p * dlWeight)
       );
 
       if (shouldSaveMp4) {
         const mp4Name = `${baseName}.mp4`;
         triggerDownload(mp4Blob, mp4Name);
         appendResultCard({
-          title: `@${tweet.authorHandle || tweet.authorName} · ${m.type === "gif" ? "动图原视频 MP4" : "高清视频 MP4"}`,
+          title: `@${authorLabel} · ${m.type === "gif" ? t().tagGifSourceMp4 : t().tagVideoMp4}`,
           fileName: mp4Name,
           blob: mp4Blob,
           mimeType: "video/mp4",
@@ -532,17 +700,18 @@ async function runTweetFlow(mode) {
       }
 
       if (shouldConvertGif) {
-        showProgress(`${prefix}正在浏览器本地转码 GIF（${presetInfo.label}）...`, 0.35);
+        const presetLabel = t()[presetMeta.nameKey];
+        showProgress(t().statusEncodingGif(prefix, presetLabel), 0.35);
         const gifBlob = await convertVideoBlobToGif(
           mp4Blob,
           state.preset,
           controller.signal,
-          (p) => showProgress(`${prefix}正在浏览器本地转码 GIF（${presetInfo.label}）...`, 0.35 + p * 0.65)
+          (p) => showProgress(t().statusEncodingGif(prefix, presetLabel), 0.35 + p * 0.65)
         );
         const gifName = `${baseName}.gif`;
         triggerDownload(gifBlob, gifName);
         appendResultCard({
-          title: `@${tweet.authorHandle || tweet.authorName} · GIF (${presetInfo.label})`,
+          title: `@${authorLabel} · GIF (${presetLabel})`,
           fileName: gifName,
           blob: gifBlob,
           mimeType: "image/gif",
@@ -550,12 +719,12 @@ async function runTweetFlow(mode) {
       }
     }
 
-    showProgress("完成！文件已触发浏览器下载，也可以在下方预览或再次保存。", 1);
+    showProgress(t().statusDone, 1);
   } catch (err) {
     if (err.name === "AbortError") {
-      showProgress("已取消当前任务", 0);
+      showProgress(t().statusCanceled, 0);
     } else {
-      showError(err.message || "处理失败，请重试");
+      showError(err.message || t().errGeneric);
       el.progressBox.hidden = true;
     }
   } finally {
@@ -571,29 +740,30 @@ async function runLocalVideoConvert(fileOrBlob, baseLabel = "local_xgif") {
   state.abortController = controller;
   setBusy(true);
 
-  const presetInfo = PRESETS[state.preset] || PRESETS.balanced;
+  const presetMeta = PRESETS[state.preset] || PRESETS.balanced;
+  const presetLabel = t()[presetMeta.nameKey];
   try {
-    showProgress(`正在本地转码 GIF（${presetInfo.label}）...`, 0.02);
+    showProgress(t().statusLocalEncoding(presetLabel), 0.02);
     const gifBlob = await convertVideoBlobToGif(
       fileOrBlob,
       state.preset,
       controller.signal,
-      (p) => showProgress(`正在本地转码 GIF（${presetInfo.label}）...`, p)
+      (p) => showProgress(t().statusLocalEncoding(presetLabel), p)
     );
     const fileName = `${baseLabel}_${Date.now()}.gif`;
     triggerDownload(gifBlob, fileName);
     appendResultCard({
-      title: `本地视频转 GIF (${presetInfo.label})`,
+      title: t().tagLocalGif(presetLabel),
       fileName,
       blob: gifBlob,
       mimeType: "image/gif",
     });
-    showProgress("本地视频转换完成！已触发下载。", 1);
+    showProgress(t().statusLocalDone, 1);
   } catch (err) {
     if (err.name === "AbortError") {
-      showProgress("已取消当前任务", 0);
+      showProgress(t().statusCanceled, 0);
     } else {
-      showError(err.message || "本地视频转码失败");
+      showError(err.message || t().errLocalFailed);
       el.progressBox.hidden = true;
     }
   } finally {
@@ -603,6 +773,12 @@ async function runLocalVideoConvert(fileOrBlob, baseLabel = "local_xgif") {
 }
 
 // ---------------- Event Bindings ----------------
+el.langToggleBtn.addEventListener("click", () => {
+  state.lang = state.lang === "zh" ? "en" : "zh";
+  localStorage.setItem("xgif_lang", state.lang);
+  applyLanguage();
+});
+
 el.urlInput.addEventListener("input", () => {
   el.clearBtn.hidden = !el.urlInput.value;
   showError("");
@@ -631,7 +807,7 @@ el.pasteBtn.addEventListener("click", async () => {
       showError("");
     }
   } catch {
-    showError("浏览器未授予剪贴板读取权限，请直接在输入框长按/Ctrl+V 粘贴。");
+    showError(t().errClipboard);
   }
 });
 
@@ -690,3 +866,6 @@ el.dropzone.addEventListener("drop", (e) => {
     runLocalVideoConvert(file, file.name.replace(/\.[^.]+$/, ""));
   }
 });
+
+// Initialize language on load
+applyLanguage();

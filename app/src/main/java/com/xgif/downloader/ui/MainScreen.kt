@@ -78,6 +78,8 @@ import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.request.ImageRequest
+import com.xgif.downloader.i18n.AppStrings
+import com.xgif.downloader.i18n.stringsFor
 import com.xgif.downloader.model.DownloadMode
 import com.xgif.downloader.model.DownloadScope
 import com.xgif.downloader.model.GifQualityPreset
@@ -90,6 +92,7 @@ import java.util.Locale
 @Composable
 fun MainScreen(
     state: MainUiState,
+    onToggleLanguage: () -> Unit,
     onUrlChange: (String) -> Unit,
     onScopeChange: (DownloadScope) -> Unit,
     onShareDefaultModeChange: (DownloadMode) -> Unit,
@@ -107,6 +110,7 @@ fun MainScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var showHistorySheet by remember { mutableStateOf(false) }
+    val s = stringsFor(state.language)
 
     val gifImageLoader = remember(context) {
         ImageLoader.Builder(context)
@@ -126,14 +130,18 @@ fun MainScreen(
                 title = {
                     Column {
                         Text(
-                            text = "X GIF & 视频下载器",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            text = s.appTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "原视频直存相册 · 本地 FFmpeg 高画质转 GIF",
+                            text = s.appSubtitle,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -144,11 +152,18 @@ fun MainScreen(
                     ) {
                         Icon(
                             Icons.Default.Movie,
-                            contentDescription = "MP4 转 GIF",
-                            modifier = Modifier.size(18.dp)
+                            contentDescription = s.topLocalMp4,
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text("MP4转GIF")
+                        Spacer(Modifier.width(3.dp))
+                        Text(s.topLocalMp4, style = MaterialTheme.typography.labelMedium)
+                    }
+                    TextButton(onClick = onToggleLanguage) {
+                        Text(
+                            text = s.langSwitchLabel,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                     IconButton(onClick = { showHistorySheet = true }) {
                         BadgedBox(
@@ -158,7 +173,7 @@ fun MainScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.History, contentDescription = "下载记录")
+                            Icon(Icons.Default.History, contentDescription = s.historyDesc)
                         }
                     }
                 }
@@ -188,7 +203,7 @@ fun MainScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "粘贴 X / Twitter 帖子链接",
+                            text = s.inputHeader,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -201,11 +216,11 @@ fun MainScreen(
                         ) {
                             Icon(
                                 Icons.Default.ContentPaste,
-                                contentDescription = "粘贴",
+                                contentDescription = s.pasteClipboard,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("粘贴剪贴板")
+                            Text(s.pasteClipboard)
                         }
                     }
 
@@ -220,7 +235,7 @@ fun MainScreen(
                         trailingIcon = {
                             if (state.urlInput.isNotEmpty()) {
                                 IconButton(onClick = { onUrlChange("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "清空")
+                                    Icon(Icons.Default.Close, contentDescription = s.clearDesc)
                                 }
                             }
                         }
@@ -235,7 +250,7 @@ fun MainScreen(
                                 containerColor = MaterialTheme.colorScheme.error
                             )
                         ) {
-                            Text("取消当前任务")
+                            Text(s.btnCancel)
                         }
                     } else {
                         Row(
@@ -254,7 +269,7 @@ fun MainScreen(
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("保存为 GIF")
+                                Text(s.btnSaveGif, maxLines = 1)
                             }
 
                             FilledTonalButton(
@@ -268,13 +283,13 @@ fun MainScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("直接下视频")
+                                Text(s.btnDownloadVideo, maxLines = 1)
                             }
                         }
                     }
 
                     Text(
-                        text = "提示：「直接下视频」保存最高码率原 MP4 到相册，不转 GIF；在 X App 点「分享 → X GIF」默认自动识别（动图存 GIF、视频存 MP4）。",
+                        text = s.heroTip,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -358,13 +373,14 @@ fun MainScreen(
             // Recent saved results with live animated GIF / video cover preview
             if (state.recentResults.isNotEmpty()) {
                 Text(
-                    text = "本次保存结果",
+                    text = s.recentResultsTitle,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 state.recentResults.forEach { rec ->
                     SavedPreviewCard(
                         record = rec,
+                        strings = s,
                         imageLoader = gifImageLoader,
                         onShare = { onShareRecord(rec) },
                         onOpen = { onOpenRecord(rec) }
@@ -382,14 +398,14 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "下载与转码设置",
+                        text = s.settingsTitle,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
 
                     // Share intent default mode
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("从 X 分享直达时的默认模式", style = MaterialTheme.typography.bodyMedium)
+                        Text(s.shareDefaultModeLabel, style = MaterialTheme.typography.bodyMedium)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -399,7 +415,7 @@ fun MainScreen(
                                     selected = state.shareDefaultMode == mode,
                                     onClick = { onShareDefaultModeChange(mode) },
                                     enabled = !state.isBusy,
-                                    label = { Text(mode.label) }
+                                    label = { Text(s.modeText(mode)) }
                                 )
                             }
                         }
@@ -414,7 +430,7 @@ fun MainScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "下载范围",
+                            text = s.scopeLabel,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -423,7 +439,7 @@ fun MainScreen(
                                 selected = state.scope == scope,
                                 onClick = { onScopeChange(scope) },
                                 enabled = !state.isBusy,
-                                label = { Text(scope.label) }
+                                label = { Text(s.scopeText(scope)) }
                             )
                         }
                     }
@@ -436,9 +452,9 @@ fun MainScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("转 GIF 时同时保留原 MP4", style = MaterialTheme.typography.bodyMedium)
+                            Text(s.keepMp4Title, style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                "点「保存为 GIF」时额外把原始 MP4 存到 Movies/XGif",
+                                s.keepMp4Desc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -454,7 +470,7 @@ fun MainScreen(
 
                     // Quality preset
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("GIF 画质档位（仅转 GIF 时生效）", style = MaterialTheme.typography.bodyMedium)
+                        Text(s.qualityPresetLabel, style = MaterialTheme.typography.bodyMedium)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -464,7 +480,7 @@ fun MainScreen(
                                     selected = state.qualityPreset == preset,
                                     onClick = { onQualityPresetChange(preset) },
                                     enabled = !state.isBusy,
-                                    label = { Text("${preset.label} (${preset.subtitle})") }
+                                    label = { Text(s.presetChipText(preset)) }
                                 )
                             }
                         }
@@ -493,13 +509,13 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "下载记录 (${state.history.size})",
+                        text = s.historyTitle(state.history.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     if (state.history.isNotEmpty()) {
                         TextButton(onClick = onClearHistory) {
-                            Text("清空记录")
+                            Text(s.clearHistory)
                         }
                     }
                 }
@@ -512,7 +528,7 @@ fun MainScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "暂无下载记录",
+                            text = s.emptyHistory,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -526,6 +542,7 @@ fun MainScreen(
                         items(state.history, key = { it.id }) { rec ->
                             HistoryItemCard(
                                 record = rec,
+                                strings = s,
                                 imageLoader = gifImageLoader,
                                 onShare = { onShareRecord(rec) },
                                 onOpen = { onOpenRecord(rec) },
@@ -542,6 +559,7 @@ fun MainScreen(
 @Composable
 private fun SavedPreviewCard(
     record: SavedRecord,
+    strings: AppStrings,
     imageLoader: ImageLoader,
     onShare: () -> Unit,
     onOpen: () -> Unit
@@ -600,7 +618,7 @@ private fun SavedPreviewCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.PlayArrow,
-                                contentDescription = "视频",
+                                contentDescription = strings.mp4Tag,
                                 tint = Color.White,
                                 modifier = Modifier.size(34.dp)
                             )
@@ -614,7 +632,7 @@ private fun SavedPreviewCard(
                             .padding(8.dp)
                     ) {
                         Text(
-                            text = "MP4 原视频",
+                            text = strings.mp4Tag,
                             color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -651,7 +669,7 @@ private fun SavedPreviewCard(
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (isVideo) "分享视频" else "分享给好友")
+                    Text(if (isVideo) strings.shareVideo else strings.shareToFriend)
                 }
                 OutlinedButton(
                     onClick = onOpen,
@@ -663,7 +681,7 @@ private fun SavedPreviewCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(if (isVideo) "相册播放" else "相册打开")
+                    Text(if (isVideo) strings.playInGallery else strings.openInGallery)
                 }
             }
         }
@@ -673,6 +691,7 @@ private fun SavedPreviewCard(
 @Composable
 private fun HistoryItemCard(
     record: SavedRecord,
+    strings: AppStrings,
     imageLoader: ImageLoader,
     onShare: () -> Unit,
     onOpen: () -> Unit,
@@ -750,13 +769,13 @@ private fun HistoryItemCard(
             }
 
             IconButton(onClick = onShare) {
-                Icon(Icons.Default.Share, contentDescription = "分享")
+                Icon(Icons.Default.Share, contentDescription = strings.shareToFriend)
             }
             IconButton(onClick = onOpen) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "打开")
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = strings.openInGallery)
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "删除记录")
+                Icon(Icons.Default.Delete, contentDescription = strings.deleteRecordDesc)
             }
         }
     }
